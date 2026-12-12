@@ -1,0 +1,9 @@
+dist/
+target/
+build/
+.cache/
+*.gzl
+*.sqfs
+/bazel-*
+__pycache__/
+*.pyc

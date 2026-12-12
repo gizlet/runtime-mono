@@ -1,0 +1,14 @@
+{
+ "snapshot": "20261208T000000Z",
+ "suite": "forky",
+ "architecture": "arm64",
+ "required": false,
+ "packages": [],
+ "standalone": [
+  "mono-devel",
+  "mono-libraries",
+  "mono-runtime"
+ ],
+ "prefer": {},
+ "exclude": []
+}

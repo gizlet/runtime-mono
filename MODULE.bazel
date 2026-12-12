@@ -1,0 +1,23 @@
+module(name = "gizlet_runtime_mono")
+
+bazel_dep(name = "gizlet_os", version = "0.0.0")
+bazel_dep(name = "rules_rust", version = "0.75.0")
+
+archive_override(
+    module_name = "gizlet_os",
+    integrity = "sha256-lSJZG4Mh4PPwxMRcfs5Ykzf+2nsErLgWOEHyevPxlI0=",
+    strip_prefix = "os-d5a50933b374918d328e13f5604b514b26dc565f",
+    urls = ["https://github.com/gizlet/os/archive/d5a50933b374918d328e13f5604b514b26dc565f.tar.gz"],
+)
+
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(edition = "2024", versions = ["1.100.0"])
+use_repo(rust, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")
+
+upstream = use_extension("//engine:upstream.bzl", "upstream")
+use_repo(upstream, "upstream")
+
+debian = use_extension("//engine:debian.bzl", "debian")
+use_repo(debian, "bookworm", "forky_build", "forky_mono", "forky_runtime1")

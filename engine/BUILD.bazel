@@ -1,0 +1,118 @@
+load("@gizlet_os//devops/bazel/debian:defs.bzl", "debian_rootfs")
+load(
+    "//bazel:runtime.bzl",
+    "engine_build",
+    "engine_runtime_sqfs",
+    "forky_sysroot",
+    "krun_vm_test",
+    "runtime1_fixture",
+    "sdl2_sysroot",
+)
+
+package(default_visibility = ["//visibility:public"])
+
+debian_rootfs(
+    name = "bookworm-root",
+    bootstrap_busybox = "@bookworm//:bootstrap/bin/busybox",
+    debs = "@bookworm//:debs",
+)
+
+forky_sysroot(
+    name = "forky-sysroot",
+    debs = "@forky_build//:debs",
+    out = "forky-sysroot.sqfs",
+    root = ":bookworm-root",
+    suite = "forky",
+)
+
+sdl2_sysroot(
+    name = "sdl2",
+    archive = "@upstream//:SDL2-2.32.10.tar.gz",
+    copyright_out = "sdl2.copyright",
+    dev_tar = "sdl2-dev.tar.gz",
+    root = ":forky-sysroot",
+    shared_lib = "libSDL2-2.0.so.0",
+)
+
+filegroup(
+    name = "sdl2-dev",
+    srcs = [":sdl2"],
+    output_group = "dev",
+)
+
+filegroup(
+    name = "sdl2-lib",
+    srcs = [":sdl2"],
+    output_group = "lib",
+)
+
+engine_build(
+    name = "fna_native",
+    cpus = 4,
+    inputs = {
+        "@upstream//:FNA3D-26.12.tar.gz": "fna3d.tar.gz",
+        "@upstream//:mojoshader-ad5dff84830c.tar.gz": "mojoshader.tar.gz",
+        "@upstream//:FAudio-26.12.tar.gz": "faudio.tar.gz",
+        "@upstream//:Theorafile-70fef0f8f387.tar.gz": "theorafile.tar.gz",
+        ":sdl2-dev": "sdl2-dev.tar.gz",
+    },
+    mem = 4096,
+    mnemonic = "FNANative",
+    out = "fna-native-aarch64.tar.gz",
+    root = ":forky-sysroot",
+    script = "build_fna_native.sh",
+)
+
+engine_build(
+    name = "smoke_exe",
+    cpus = 2,
+    debs = "@forky_mono//:standalone_debs",
+    inputs = {
+        ":smoke_app.cs": "smoke_app.cs",
+    },
+    mem = 2048,
+    mnemonic = "MonoSmokeExe",
+    out = "MonoFnaSmoke.exe",
+    root = ":forky-sysroot",
+    script = "build_smoke_exe.sh",
+)
+
+engine_runtime_sqfs(
+    name = "runtime",
+    debs = "@forky_mono//:standalone_debs",
+    notices = {
+        "//:LICENSE": "runtime-mono",
+    },
+    out = "runtime.sqfs",
+    payload = ":fna_native",
+    root = ":forky-sysroot",
+    script = "package_mono.sh",
+)
+
+runtime1_fixture(
+    name = "runtime1-fixture",
+    debs = "@forky_runtime1//:debs",
+    out = "runtime1-fixture.tar.gz",
+    root = ":forky-sysroot",
+    sdl2 = ":sdl2-lib",
+)
+
+krun_vm_test(
+    name = "mono_smoke_test",
+    cpus = 4,
+    data = [
+        ":runtime",
+        ":runtime1-fixture",
+        ":smoke_exe",
+    ],
+    guest_args = [
+        "$(rootpath :runtime)",
+        "$(rootpath :runtime1-fixture)",
+        "$(rootpath :smoke_exe)",
+    ],
+    mem = 4096,
+    root = ":forky-sysroot",
+    size = "small",
+    src = "smoke_mono.sh",
+    timeout = "moderate",
+)

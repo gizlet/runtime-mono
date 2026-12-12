@@ -1,0 +1,31 @@
+{
+ "architecture": "arm64",
+ "packages": [
+  {
+   "name": "mono-devel",
+   "path": "pool/main/m/mono/mono-devel_6.14.1+ds2-3_arm64.deb",
+   "sha256": "42c96b4d2924de0372593807f555660c6892e330ad37844d83647bebf7a22510",
+   "size": 49483732,
+   "standalone": true,
+   "version": "6.14.1+ds2-3"
+  },
+  {
+   "name": "mono-libraries",
+   "path": "pool/main/m/mono/mono-libraries_6.14.1+ds2-3_all.deb",
+   "sha256": "0fc770c3edd7f3b960654c2c2355b17a2e92d46de113beaa5bda1939956bf023",
+   "size": 11598812,
+   "standalone": true,
+   "version": "6.14.1+ds2-3"
+  },
+  {
+   "name": "mono-runtime",
+   "path": "pool/main/m/mono/mono-runtime_6.14.1+ds2-3_arm64.deb",
+   "sha256": "95987a62a1454c2bae75b225b0b37f5fcb97b9bbb69dbbe573db5b5c1429f344",
+   "size": 2345436,
+   "standalone": true,
+   "version": "6.14.1+ds2-3"
+  }
+ ],
+ "snapshot": "20261208T000000Z",
+ "suite": "forky"
+}

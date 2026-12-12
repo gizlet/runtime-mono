@@ -1,0 +1,1 @@
+exports_files(["packages.json", "packages.lock.json"], visibility = ["//visibility:public"])
