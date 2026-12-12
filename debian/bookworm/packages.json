@@ -1,0 +1,19 @@
+{
+ "snapshot": "20261120T000000Z",
+ "suite": "bookworm",
+ "architecture": "arm64",
+ "packages": [
+  "apt-utils",
+  "busybox-static",
+  "bzip2",
+  "mmdebstrap",
+  "squashfs-tools",
+  "xz-utils",
+  "zstd"
+ ],
+ "prefer": {
+  "awk": "mawk",
+  "pkg-config": "pkgconf"
+ },
+ "exclude": []
+}

@@ -1,0 +1,5 @@
+exports_files([
+    "build_runtime1_fixture.sh",
+    "build_sdl2.sh",
+    "build_sysroot.sh",
+], visibility = ["//visibility:public"])

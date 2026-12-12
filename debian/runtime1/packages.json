@@ -1,0 +1,26 @@
+{
+ "snapshot": "20261208T000000Z",
+ "suite": "forky",
+ "architecture": "arm64",
+ "required": false,
+ "packages": [
+  "libasound2-plugin-bluez",
+  "libasound2t64",
+  "libc6",
+  "libdisplay-info3",
+  "libdrm2",
+  "libegl-mesa0",
+  "libegl1",
+  "libevdev2",
+  "libgbm1",
+  "libgcc-s1",
+  "libgl1-mesa-dri",
+  "libgles2",
+  "libstdc++6",
+  "libwayland-client0",
+  "mesa-libgallium",
+  "zlib1g"
+ ],
+ "prefer": {},
+ "exclude": []
+}

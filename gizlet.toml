@@ -1,0 +1,23 @@
+id = "io.gizlet.runtime-mono"
+name = "Mono + FNA Runtime"
+version = "6.14.1"
+kind = "runtime"
+description = "Shared Mono 6.14.1 (.NET Framework 4.x/4.7.2 BCL) and FNA native libraries (FNA3D, FAudio, Theorafile) ARM64 runtime for Gizlet OS, linking Runtime 1 SDL2, Mesa EGL/GLES, ALSA, and glibc."
+color = "#239120"
+license = "MIT"
+runtime = 1
+
+[names]
+zh-CN = "Mono + FNA 运行时"
+
+[descriptions]
+zh-CN = "适用于 Gizlet OS 的共享 Mono 6.14.1（.NET Framework 4.x/4.7.2 基础类库）与 FNA 原生库（FNA3D、FAudio、Theorafile）ARM64 运行时，复用 Runtime 1 的 SDL2、Mesa EGL/GLES、ALSA 与 glibc。"
+
+[links]
+website = "https://github.com/gizlet/runtime-mono"
+
+[[packages]]
+target = "aarch64-unknown-linux-gnu"
+tier = "lite"
+rootfs = "runtime.sqfs"
+mount_names = ["mono-6.12.0.122-aarch64.squashfs", "mono-6.12.squashfs", "mono.squashfs"]

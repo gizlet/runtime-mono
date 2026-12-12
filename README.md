@@ -1,5 +1,32 @@
 # gizlet/runtime-mono
 
-Shared Mono / .NET + FNA ARM64 runtime for Gizlet OS.
+Shared **Mono 6.14.1** (.NET Framework 4.x / 4.7.2 BCL + Facades) and **FNA native libraries** (`libFNA3D.so.0`, `libFAudio.so.0`, `libtheorafile.so`) ARM64 runtime for Gizlet OS.
 
-Built with Bazel + `@gizlet_os` as a Schema 3 `kind = "runtime"` package sharing Gizlet OS `Runtime 1`.
+Built with **Bazel + `@gizlet_os`** as a Schema 3 `kind = "runtime"` package (`io.gizlet.runtime-mono`) sharing Gizlet OS `Runtime 1` (`libc6`, `ld-linux-aarch64.so.1`, `zlib1g`, Mesa EGL/GLES/GBM/DRM, ALSA, and `libSDL2-2.0.so.0`).
+
+## Contents of `runtime.sqfs`
+
+- **Mono runtime** (from pinned Debian `forky` snapshot `20261208T000000Z`, `6.14.1+ds2-3`):
+  - `bin/mono` (symlink to `mono-sgen`), `bin/mono-sgen`, `bin/mono-hang-watchdog`
+  - `lib/libMonoPosixHelper.so`, `lib/libMonoSupportW.so`, `lib/libmono-btls-shared.so`, `lib/libmono-native.so.0`
+  - `lib/mono/4.5/mscorlib.dll`, standard .NET 4.x / 4.7.2 BCL assemblies (`lib/mono/4.5/`, `lib/mono/gac/`), and `lib/mono/4.5/Facades/` (`netstandard.dll`, `System.Runtime.dll`, etc.)
+  - `etc/mono/config` mapping `SDL2.dll` / `SDL2` -> `libSDL2-2.0.so.0`, `FNA3D.dll` / `FNA3D` -> `libFNA3D.so.0`, `FAudio.dll` / `FAudio` -> `libFAudio.so.0`, `libtheorafile` / `libtheorafile.dll` -> `libtheorafile.so`
+- **FNA native libraries** (compiled from upstream source inside the pinned `forky` sysroot against `Runtime 1` SDL2 `2.32.10` ABI):
+  - `lib/libFNA3D.so.0` (`FNA3D 26.12` + `MojoShader`, OpenGL/GLES driver, `-DBUILD_SDL3=OFF`)
+  - `lib/libFAudio.so.0` (`FAudio 26.12`, XNA_Song + SDL2 backend, `-DBUILD_SDL3=OFF`)
+  - `lib/libtheorafile.so` (`Theorafile`, ARM64 NEON intrinsics)
+- **Mount aliases**: `mono-6.12.0.122-aarch64.squashfs`, `mono-6.12.squashfs`, `mono.squashfs`
+- **Zero duplicate system libraries**: excludes `libc6`, `ld-linux-aarch64.so.1`, `libstdc++6`, `libgcc_s`, `zlib1g`, Mesa (`libEGL*`, `libGLES*`, `libgbm*`, `libdrm*`, `dri/*`), ALSA (`libasound*`), and `libSDL2*`.
+
+## Local development & CI
+
+```sh
+./scripts/dev.sh build      # Compile FNA3D, FAudio, and Theorafile inside the forky arm64 sysroot
+./scripts/dev.sh test       # Lint scripts, unit-test packaging, and run krun_vm_test under UID 20001
+./scripts/dev.sh package    # Package dist/io.gizlet.runtime-mono-<version>-aarch64-unknown-linux-gnu-lite.gzl
+./scripts/dev.sh smoke      # Verify .gzl checksums, Schema 3 manifest, and re-run krun_vm_test
+./scripts/dev.sh sources    # Generate dist/sources/*-NOTICE.md and *-source.tar
+./scripts/ci.sh             # Full CI pipeline
+```
+
+On Apple Silicon macOS, Bazel runs guest build and test steps inside `libkrun`; on ARM64 Linux (`ubuntu-24.04-arm`), the same targets run inside Linux namespaces.
