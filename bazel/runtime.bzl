@@ -144,6 +144,7 @@ def _engine_runtime_sqfs_impl(ctx):
     inputs = {
         ctx.file.script: "package.sh",
         ctx.file.payload: "payload.tar.gz",
+        ctx.file.desktop_launcher: "SdlDesktop.cs",
     }
     for deb in ctx.files.debs:
         inputs[deb] = "debs/" + deb.basename
@@ -175,6 +176,7 @@ engine_runtime_sqfs = rule(
         "mem": attr.int(default = 4096),
         "notices": attr.label_keyed_string_dict(allow_files = True),
         "out": attr.output(mandatory = True),
+        "desktop_launcher": attr.label(mandatory = True, allow_single_file = [".cs"]),
         "payload": attr.label(mandatory = True, allow_single_file = True),
         "root": attr.label(mandatory = True, allow_single_file = True),
         "script": attr.label(mandatory = True, allow_single_file = True),
