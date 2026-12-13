@@ -62,6 +62,13 @@ internal static class MonoFnaSmoke
         IntPtr file
     );
 
+    [DllImport("SDL2")]
+    private static extern uint SDL_WasInit(uint flags);
+    [DllImport("SDL2")]
+    private static extern int SDL_GL_GetAttribute(int attr, out int value);
+    [DllImport("SDL2")]
+    private static extern int SDL_GL_SetAttribute(int attr, int value);
+
     private static void Assert(bool cond, string message)
     {
         if (!cond)
@@ -79,6 +86,23 @@ internal static class MonoFnaSmoke
             uint expectedUid = uint.Parse(args[1]);
             Assert(uid == expectedUid, $"expected uid {expectedUid}, got {uid}");
         }
+
+        if (args.Length > 2 && args[2] == "--desktop")
+        {
+            Assert(args.Length == 4 && args[3] == "one argument", "argument boundaries");
+            string target = typeof(MonoFnaSmoke).Assembly.Location;
+            Assert(AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar) ==
+                   Path.GetDirectoryName(target), "application base");
+            Assert(AppDomain.CurrentDomain.SetupInformation.ConfigurationFile == target + ".config", "target config");
+            Assert(SDL_WasInit(0x20) == 0x20, "video initialized");
+            Assert(SDL_Init(0x20) == 0, "second video init");
+            Assert(SDL_GL_GetAttribute(21, out int profile) == 0 && profile == 0, "desktop profile");
+            Assert(SDL_GL_SetAttribute(21, 4) == 0 && SDL_GL_GetAttribute(21, out profile) == 0 && profile == 4, "explicit GLES");
+            SDL_Quit();
+            Console.WriteLine("SDL_DESKTOP_OK");
+            return 17;
+        }
+        Assert(SDL_WasInit(0x20) == 0, "plain mono must not initialize video");
 
         // 1. Verify Mono runtime + net4.x/4.7.2 BCL + Facades (RuntimeInformation, System.Numerics, Linq, Xml.Linq, Tasks)
         Type monoRuntime = Type.GetType("Mono.Runtime");

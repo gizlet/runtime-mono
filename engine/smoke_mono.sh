@@ -197,6 +197,20 @@ for expected in \
     }
 done
 
+# A dummy SDL video backend exercises profile selection without requiring a GPU.
+launcher="$rootfs/bin/SdlDesktop.exe"
+rc=0
+profile_out=$(run_uid20001 "$rootfs/bin/mono" "$launcher" "$work/MonoFnaSmoke.exe" \
+    --expect-uid 20001 --desktop "one argument") || rc=$?
+echo "$profile_out"
+[ "$rc" -eq 17 ] && grep -Fxq 'SDL_DESKTOP_OK' <<<"$profile_out" || {
+    echo "FAIL: desktop launcher profile, arguments or return code ($rc)" >&2
+    exit 1
+}
+rc=0
+run_uid20001 "$rootfs/bin/mono" "$launcher" "$work/missing.exe" 2>"$work/no-target.log" || rc=$?
+[ "$rc" -eq 2 ] && grep -Fq 'Assembly not found' "$work/no-target.log" || exit 1
+
 echo "=== [5/5] Verify strict Runtime 1 library resolution (ld.so --inhibit-cache & LD_DEBUG=libs) as UID 20001 ==="
 rt1_ver=$(run_uid20001 "$ld_so" --inhibit-cache --library-path "$lib_path" "$rootfs/bin/mono-sgen" --version)
 printf '%s\n' "$rt1_ver" | grep -q 'Mono JIT compiler version 6\.14\.1'
