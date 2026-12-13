@@ -80,6 +80,7 @@ engine_build(
 engine_runtime_sqfs(
     name = "runtime",
     debs = "@forky_mono//:standalone_debs",
+    desktop_launcher = "SdlDesktop.cs",
     notices = {
         "//:LICENSE": "runtime-mono",
     },

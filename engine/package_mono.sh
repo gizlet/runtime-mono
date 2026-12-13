@@ -63,6 +63,15 @@ cp -a "$deb_rt/etc/mono" "$root/etc/mono"
 install -m 0644 "$deb_rt/usr/share/mono-2.0/mono/cil/cil-opcodes.xml" "$root/share/mono-2.0/mono/cil/cil-opcodes.xml"
 install -m 0644 "$deb_rt/usr/share/doc/mono-runtime/copyright" "$root/usr/share/doc/mono/copyright"
 
+# Build the opt-in desktop profile launcher against the exact BCL we ship.
+# Leave the compiler and reference assemblies in the build VM.
+LD_LIBRARY_PATH="$root/lib" MONO_CFG_DIR="$root/etc" \
+    "$root/bin/mono" "$deb_dev/usr/lib/mono/4.5/mcs.exe" \
+    -noconfig -nostdlib -deterministic -optimize+ \
+    -r:"$root/lib/mono/4.5/mscorlib.dll" -r:"$root/lib/mono/4.5/System.dll" \
+    -out:"$root/bin/SdlDesktop.exe" /in/SdlDesktop.cs
+chmod 0644 "$root/bin/SdlDesktop.exe"
+
 # --- 2. Install compiled FNA native libraries & licenses ---
 tar -xzf /in/payload.tar.gz -C "$payload"
 cp -a "$payload/lib/." "$root/lib/"

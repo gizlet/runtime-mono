@@ -1,6 +1,6 @@
 id = "io.gizlet.runtime-mono"
 name = "Mono + FNA Runtime"
-version = "6.14.1"
+version = "6.14.1.1"
 kind = "runtime"
 description = "Shared Mono 6.14.1 (.NET Framework 4.x/4.7.2 BCL) and FNA native libraries (FNA3D, FAudio, Theorafile) ARM64 runtime for Gizlet OS, linking Runtime 1 SDL2, Mesa EGL/GLES, ALSA, and glibc."
 color = "#239120"

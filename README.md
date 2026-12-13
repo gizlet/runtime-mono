@@ -18,6 +18,23 @@ Built with **Bazel + `@gizlet_os`** as a Schema 3 `kind = "runtime"` package (`i
 - **Mount aliases**: `mono-6.12.0.122-aarch64.squashfs`, `mono-6.12.squashfs`, `mono.squashfs`
 - **Zero duplicate system libraries**: excludes `libc6`, `ld-linux-aarch64.so.1`, `libstdc++6`, `libgcc_s`, `zlib1g`, Mesa (`libEGL*`, `libGLES*`, `libgbm*`, `libdrm*`, `dri/*`), ALSA (`libasound*`), and `libSDL2*`.
 
+## SDL2 desktop OpenGL on Wayland
+
+Some managed games ask SDL2 for an OpenGL window without selecting a profile. On a GLES-default SDL2 build an engine that expects desktop framebuffer extensions may then fail during graphics initialization. For these games only, invoke the bundled `bin/SdlDesktop.exe` with Mono in an existing Wayland session that has desktop GL and EGL. For example, with the PM environment already set up and the working directory set to the game directory:
+
+```sh
+mono=/run/pm/runtimes/mono.squashfs
+weston=/run/pm/runtimes/weston_pkg_0.2.squashfs
+export WESTON_DISABLE_XWAYLAND=1 SDL_VIDEODRIVER=wayland
+export SDL_VIDEO_GL_DRIVER="$weston/usr/lib/aarch64-linux-gnu/libGL.so.1"
+export SDL_VIDEO_EGL_DRIVER="$GIZLET_RUNTIME_1/lib/libEGL.so.1"
+export LD_LIBRARY_PATH="$GIZLET_RUNTIME_1/lib:$mono/lib:$LD_LIBRARY_PATH"
+exec "$weston/westonwrap.sh" drm gl kiosk system \
+    "$mono/bin/mono" "$mono/bin/SdlDesktop.exe" ./Game.exe "one argument"
+```
+
+Declare `runtime-mono` and `runtime-westonpack` in the port. The launcher initializes SDL2 video on the calling thread and sets the default profile mask to zero before executing the target in its own application domain. It keeps the working directory, sets the assembly directory and configuration file for that domain, passes the remaining arguments to the target's Main method and returns its exit code. Process-level command-line inspection still sees the launcher. Engines that reset SDL2 video or GL attributes can overwrite the selection. Plain Mono, explicit GLES apps and native KMSDRM apps keep their existing launch commands. No private copy of SDL2 or change to a game's DLL mapping is needed.
+
 ## Local development & CI
 
 ```sh
