@@ -1,4 +1,25 @@
-exports_files(["LICENSE", "README.md", "gizlet.toml"], visibility = ["//visibility:public"])
+exports_files(
+    [
+        "Cargo.lock",
+        "Cargo.toml",
+        "LICENSE",
+        "README.md",
+        "gizlet.toml",
+        "src/main.rs",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "src",
+    srcs = glob(["src/**/*.rs"]),
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "launch",
+    actual = "//engine:launch",
+)
 
 alias(
     name = "runtime",

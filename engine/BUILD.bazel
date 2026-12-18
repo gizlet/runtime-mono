@@ -1,4 +1,5 @@
 load("@gizlet_os//devops/bazel/debian:defs.bzl", "debian_rootfs")
+load("@rules_rust//rust:defs.bzl", "rust_test")
 load(
     "//bazel:runtime.bzl",
     "engine_build",
@@ -6,10 +7,27 @@ load(
     "forky_sysroot",
     "krun_vm_test",
     "runtime1_fixture",
+    "rust_runner_binary",
     "sdl2_sysroot",
 )
 
 package(default_visibility = ["//visibility:public"])
+
+rust_runner_binary(
+    name = "launch",
+    lock = "//:Cargo.lock",
+    manifest = "//:Cargo.toml",
+    srcs = ["//:src"],
+    target_std = "@rust_std_aarch64_unknown_linux_musl//:rust_std",
+)
+
+rust_test(
+    name = "launch_unit_test",
+    size = "small",
+    srcs = ["//:src"],
+    crate_root = "//:src/main.rs",
+    edition = "2024",
+)
 
 debian_rootfs(
     name = "bookworm-root",

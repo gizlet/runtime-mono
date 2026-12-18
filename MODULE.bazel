@@ -16,6 +16,9 @@ use_repo(rust, "rust_toolchains")
 
 register_toolchains("@rust_toolchains//:all")
 
+krun = use_extension("@gizlet_os//devops/bazel/krun:repositories.bzl", "krun_repositories")
+use_repo(krun, "rust_std_aarch64_unknown_linux_musl")
+
 upstream = use_extension("//engine:upstream.bzl", "upstream")
 use_repo(upstream, "upstream")
 

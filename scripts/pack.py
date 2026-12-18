@@ -4,8 +4,21 @@
 import hashlib
 import json
 from pathlib import Path
+import struct
 import sys
 import zipfile
+
+
+def verify_aarch64_elf(path: Path) -> None:
+    with path.open("rb") as fh:
+        data = fh.read(64)
+    if len(data) < 20 or data[:4] != b"\x7fELF":
+        sys.exit(f"{path} is not an ELF executable")
+    if data[4] != 2 or data[5] != 1:
+        sys.exit(f"{path} is not a 64-bit little-endian ELF executable")
+    e_type, e_machine = struct.unpack_from("<HH", data, 16)
+    if e_type not in (2, 3) or e_machine != 183:
+        sys.exit(f"{path} is not an AArch64 ELF executable (type={e_type}, machine={e_machine})")
 
 
 def main() -> None:
@@ -25,8 +38,11 @@ def main() -> None:
             sys.exit(f"{app}: {rootfs_rel} is not a SquashFS image")
 
     entry_rel = manifest.get("entry")
-    if entry_rel and not (app / entry_rel).is_file():
-        sys.exit(f"{app}: missing entry {entry_rel!r}")
+    if entry_rel:
+        entry_path = app / entry_rel
+        if not entry_path.is_file():
+            sys.exit(f"{app}: missing entry {entry_rel!r}")
+        verify_aarch64_elf(entry_path)
 
     dist.mkdir(parents=True, exist_ok=True)
     output = dist / "{id}-{version}-{target}-{tier}.gzl".format(**manifest)
