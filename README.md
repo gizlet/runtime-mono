@@ -1,8 +1,26 @@
 # gizlet/runtime-mono
 
-Shared **Mono 6.14.1** (.NET Framework 4.x / 4.7.2 BCL + Facades) and **FNA native libraries** (`libFNA3D.so.0`, `libFAudio.so.0`, `libtheorafile.so`) ARM64 runtime for Gizlet OS.
+Shared **Mono 6.14.1** (.NET Framework 4.x / 4.7.2 BCL + Facades) and **FNA native libraries** (`libFNA3D.so.0`, `libFAudio.so.0`, `libtheorafile.so`) ARM64 runtime for Gizlet OS — usable directly as a Schema 3 `runner` (via `bin/launch`) or mounted as a shared runtime for legacy PortMaster ports.
 
 Built with **Bazel + `@gizlet_os`** as a Schema 3 `kind = "runtime"` package (`io.gizlet.runtime-mono`) sharing Gizlet OS `Runtime 1` (`libc6`, `ld-linux-aarch64.so.1`, `zlib1g`, Mesa EGL/GLES/GBM/DRM, ALSA, and `libSDL2-2.0.so.0`).
+
+## Direct Runner Usage
+
+Mono and FNA games can target `io.gizlet.runtime-mono` directly in `gizlet.toml` without `runtime-pm`:
+
+```toml
+[[packages]]
+runner = "github.com/gizlet/runtime-mono"
+entry = "Game.exe"
+args = ["--gptk=controls.gptk"]
+```
+
+- **Entry binary**: `bin/launch` (static `aarch64-unknown-linux-musl` binary placed alongside `runtime.sqfs` inside the `.gzl`).
+- **Runner protocol**: `bin/launch run --dir=<dir> --entry=<relpath> --save=<save_dir> [-- [--gptk=<relpath>] [--desktop-gl] <app_args...>]`. Runner options are accepted before `--` and as leading options after `--` (stopping at a second `--` or the first unrecognized flag).
+- **Default launch**: runs `bin/mono` (keeping the symlink path so Mono auto-relocates to `<runner_root>/etc/mono/config` and `<runner_root>/lib/mono/4.5`) via Runtime 1 (`bin/gizlet-run`, falling back to `lib/ld-linux-aarch64.so.1 --library-path <rt1>/lib:<runner_root>/lib[:<existing>]`), prepending `<runner_root>/lib` to `LD_LIBRARY_PATH`.
+- **`--desktop-gl`**: opt-in Wayland desktop OpenGL mode (see below). Apps that pass `--desktop-gl` must declare `runtimes = ["github.com/gizlet/runtime-westonpack"]` in their own `gizlet.toml` (`runtime-mono` itself does not depend on `runtime-westonpack`).
+- **`--gptk=<relpath>`**: optionally spawns Runtime 1's `bin/gptokeyb2 mono-sgen -c <file>` (resolving `<relpath>` inside `--dir`, or `GIZLET_APP_DIR` if separate, and preloading `lib/libinterpose.aarch64.so` on `gptokeyb2` only), forwarding `SIGTERM`/`SIGINT`/`SIGHUP` and cleanly terminating `gptokeyb2` when Mono exits.
+- **Legacy PortMaster compatibility**: `mount_names` (`mono-6.12.0.122-aarch64.squashfs`, `mono-6.12.squashfs`, `mono.squashfs`) and `runtime.sqfs` contents remain unchanged for `io.gizlet.runtime-pm` ports.
 
 ## Contents of `runtime.sqfs`
 
@@ -20,7 +38,21 @@ Built with **Bazel + `@gizlet_os`** as a Schema 3 `kind = "runtime"` package (`i
 
 ## SDL2 desktop OpenGL on Wayland
 
-Some managed games ask SDL2 for an OpenGL window without selecting a profile. On a GLES-default SDL2 build an engine that expects desktop framebuffer extensions may then fail during graphics initialization. For these games only, invoke the bundled `bin/SdlDesktop.exe` with Mono in an existing Wayland session that has desktop GL and EGL. For example, with the PM environment already set up and the working directory set to the game directory:
+Some managed games ask SDL2 for an OpenGL window without selecting a profile. On a GLES-default SDL2 build an engine that expects desktop framebuffer extensions may then fail during graphics initialization.
+
+With the direct runner, pass `--desktop-gl` in the app's `args` and declare `runtimes = ["github.com/gizlet/runtime-westonpack"]` on the app package:
+
+```toml
+[[packages]]
+runner = "github.com/gizlet/runtime-mono"
+runtimes = ["github.com/gizlet/runtime-westonpack"]
+entry = "Game.exe"
+args = ["--desktop-gl"]
+```
+
+`bin/launch` resolves `io.gizlet.runtime-westonpack` from `GIZLET_RUNTIMES_JSON` (falling back to `/run/gizlet/mnt/io.gizlet.runtime-westonpack`), verifies `<runner_root>/bin/SdlDesktop.exe`, sets `WESTON_DISABLE_XWAYLAND=1` (when unset/empty), `SDL_VIDEODRIVER=wayland`, `SDL_VIDEO_GL_DRIVER`, `SDL_VIDEO_EGL_DRIVER`, and `WRAPPED_LIBRARY_PATH`, and executes `westonwrap.sh drm gl kiosk system` wrapping Mono and `bin/SdlDesktop.exe`.
+
+For legacy PortMaster ports only, invoke the bundled `bin/SdlDesktop.exe` with Mono in an existing Wayland session that has desktop GL and EGL. For example, with the PM environment already set up and the working directory set to the game directory:
 
 ```sh
 mono=/run/pm/runtimes/mono.squashfs
@@ -38,10 +70,10 @@ Declare `runtime-mono` and `runtime-westonpack` in the port. The launcher initia
 ## Local development & CI
 
 ```sh
-./scripts/dev.sh build      # Compile FNA3D, FAudio, and Theorafile inside the forky arm64 sysroot
-./scripts/dev.sh test       # Lint scripts, unit-test packaging, and run krun_vm_test under UID 20001
-./scripts/dev.sh package    # Package dist/io.gizlet.runtime-mono-<version>-aarch64-unknown-linux-gnu-lite.gzl
-./scripts/dev.sh smoke      # Verify .gzl checksums, Schema 3 manifest, and re-run krun_vm_test
+./scripts/dev.sh build      # Build bin/launch, FNA3D, FAudio, and Theorafile inside the forky arm64 sysroot
+./scripts/dev.sh test       # Lint scripts, run packaging & Rust unit tests, and run krun_vm_test under UID 20001
+./scripts/dev.sh package    # Build bin/launch + runtime.sqfs and package dist/io.gizlet.runtime-mono-<version>-aarch64-unknown-linux-gnu-lite.gzl
+./scripts/dev.sh smoke      # Verify .gzl checksums, bin/launch, Schema 3 manifest, and re-run krun_vm_test
 ./scripts/dev.sh sources    # Generate dist/sources/*-NOTICE.md and *-source.tar
 ./scripts/ci.sh             # Full CI pipeline
 ```

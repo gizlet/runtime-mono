@@ -4,6 +4,7 @@ load("@gizlet_os//devops/bazel/krun:defs.bzl", "KRUN_ATTRS", "krun_action")
 
 _DEFAULT_EPOCH = "1795325029"
 _DEFAULT_ENV = {"LC_ALL": "C", "SOURCE_DATE_EPOCH": _DEFAULT_EPOCH, "TZ": "UTC"}
+_MUSL_TRIPLE = "aarch64-unknown-linux-musl"
 
 def _package_path(ctx, out):
     prefix = ctx.bin_dir.path + "/" + ctx.label.package + "/" if ctx.label.package else ctx.bin_dir.path + "/"
@@ -14,6 +15,87 @@ def _quote(value):
 
 def _guest_path(short_path):
     return "/in/" + ("external/" + short_path[3:] if short_path.startswith("../") else short_path)
+
+def _rust_runner_binary_impl(ctx):
+    toolchain = ctx.toolchains["@rules_rust//rust:toolchain_type"]
+    out = ctx.actions.declare_file(ctx.attr.name)
+
+    marker = "/lib/rustlib/%s/" % _MUSL_TRIPLE
+    std_roots = [f.path.split(marker)[0] for f in ctx.files.target_std if marker in f.path]
+    if not std_roots:
+        fail("target_std has no %s library" % _MUSL_TRIPLE)
+
+    script = ctx.actions.declare_file(ctx.attr.name + ".cargo.sh")
+    ctx.actions.write(
+        script,
+        """\
+#!/bin/sh
+set -eu
+EXECROOT=$PWD
+scratch=$(mktemp -d "${{TMPDIR:-/tmp}}/mono-launch-cargo.XXXXXX")
+trap 'rm -rf "$scratch"' EXIT
+export CARGO_HOME="$scratch/home"
+export CARGO_TARGET_DIR="$scratch/target"
+export RUSTC="$EXECROOT/{rustc}"
+export RUSTDOC=/nonexistent
+export CARGO_INCREMENTAL=0
+
+mkdir -p "$scratch/sysroot/lib/rustlib"
+for dir in "$EXECROOT/{sysroot}"/lib/rustlib/*; do
+    ln -s "$dir" "$scratch/sysroot/lib/rustlib/"
+done
+ln -s "$EXECROOT/{std_root}/lib/rustlib/{triple}" "$scratch/sysroot/lib/rustlib/{triple}"
+
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="$EXECROOT/{linker}"
+export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="--sysroot=$scratch/sysroot -C linker-flavor=ld.lld -C link-self-contained=yes --remap-path-prefix=$scratch/src=. --remap-path-prefix=$EXECROOT=."
+
+mkdir -p "$scratch/src"
+cp "$EXECROOT/{manifest}" "$scratch/src/Cargo.toml"
+cp "$EXECROOT/{lock}" "$scratch/src/Cargo.lock"
+chmod u+w "$scratch/src/Cargo.lock"
+ln -s "$EXECROOT/src" "$scratch/src/src"
+
+cd "$scratch/src"
+"$EXECROOT/{cargo}" build --locked --offline --release --quiet --bin launch --target {triple}
+cp "$CARGO_TARGET_DIR/{triple}/release/launch" "$EXECROOT/{out}"
+""".format(
+            rustc = toolchain.rustc.path,
+            cargo = toolchain.cargo.path,
+            linker = toolchain.linker.path,
+            sysroot = toolchain.sysroot,
+            std_root = std_roots[0],
+            triple = _MUSL_TRIPLE,
+            manifest = ctx.file.manifest.path,
+            lock = ctx.file.lock.path,
+            out = out.path,
+        ),
+        is_executable = True,
+    )
+    ctx.actions.run(
+        executable = script,
+        inputs = depset(
+            [ctx.file.manifest, ctx.file.lock, toolchain.linker] + ctx.files.srcs + ctx.files.target_std,
+            transitive = [toolchain.all_files],
+        ),
+        outputs = [out],
+        mnemonic = "CargoMusl",
+        progress_message = "Building static aarch64-unknown-linux-musl %s binary" % ctx.attr.name,
+        env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
+    )
+    return [DefaultInfo(files = depset([out]), executable = out)]
+
+rust_runner_binary = rule(
+    implementation = _rust_runner_binary_impl,
+    attrs = {
+        "manifest": attr.label(mandatory = True, allow_single_file = ["Cargo.toml"]),
+        "lock": attr.label(mandatory = True, allow_single_file = ["Cargo.lock"]),
+        "srcs": attr.label_list(mandatory = True, allow_files = True),
+        "target_std": attr.label(mandatory = True, allow_files = True),
+    },
+    toolchains = ["@rules_rust//rust:toolchain_type"],
+    executable = True,
+    doc = "Cross-compiles the static aarch64-unknown-linux-musl launch runner using rules_rust.",
+)
 
 def _forky_sysroot_impl(ctx):
     out = ctx.outputs.out

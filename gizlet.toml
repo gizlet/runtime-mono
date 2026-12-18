@@ -1,8 +1,8 @@
 id = "io.gizlet.runtime-mono"
 name = "Mono + FNA Runtime"
-version = "6.14.1.1"
+version = "6.14.1.2"
 kind = "runtime"
-description = "Shared Mono 6.14.1 (.NET Framework 4.x/4.7.2 BCL) and FNA native libraries (FNA3D, FAudio, Theorafile) ARM64 runtime for Gizlet OS, linking Runtime 1 SDL2, Mesa EGL/GLES, ALSA, and glibc."
+description = "Shared Mono 6.14.1 (.NET Framework 4.x/4.7.2 BCL) and FNA native libraries (FNA3D, FAudio, Theorafile) ARM64 runtime for Gizlet OS. Can be used directly as a Schema 3 runner (via bin/launch, with opt-in --desktop-gl using SdlDesktop.exe and runtime-westonpack) or mounted as a runtime for legacy PortMaster ports; links Runtime 1 SDL2, Mesa EGL/GLES, ALSA, and glibc."
 color = "#239120"
 license = "MIT"
 runtime = 1
@@ -11,7 +11,7 @@ runtime = 1
 zh-CN = "Mono + FNA 运行时"
 
 [descriptions]
-zh-CN = "适用于 Gizlet OS 的共享 Mono 6.14.1（.NET Framework 4.x/4.7.2 基础类库）与 FNA 原生库（FNA3D、FAudio、Theorafile）ARM64 运行时，复用 Runtime 1 的 SDL2、Mesa EGL/GLES、ALSA 与 glibc。"
+zh-CN = "适用于 Gizlet OS 的共享 Mono 6.14.1（.NET Framework 4.x/4.7.2 基础类库）与 FNA 原生库（FNA3D、FAudio、Theorafile）ARM64 运行时，既可直接作为 Schema 3 runner 启动（通过 bin/launch，并支持可选的 --desktop-gl 模式配合 SdlDesktop.exe 与 runtime-westonpack），也可作为共享运行时挂载供旧版 PortMaster 移植游戏使用；复用 Runtime 1 的 SDL2、Mesa EGL/GLES、ALSA 与 glibc。"
 
 [links]
 website = "https://github.com/gizlet/runtime-mono"
@@ -19,5 +19,6 @@ website = "https://github.com/gizlet/runtime-mono"
 [[packages]]
 target = "aarch64-unknown-linux-gnu"
 tier = "lite"
+entry = "bin/launch"
 rootfs = "runtime.sqfs"
 mount_names = ["mono-6.12.0.122-aarch64.squashfs", "mono-6.12.squashfs", "mono.squashfs"]
